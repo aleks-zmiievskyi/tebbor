@@ -210,6 +210,23 @@
 import { QUESTIONS } from "/questions.js";
 
 const $ = id => document.getElementById(id);
+
+// ---- Аналітика воронки (К17): крок + випадковий id браузера + джерело (utm_source). ----
+// tebbor.com/?me=1 — позначити свій браузер: власні проходження не рахуються (?me=0 — зняти).
+const ls = { get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+             set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
+const qs = new URLSearchParams(location.search);
+if (qs.has("me")) ls.set("tebbor:me", qs.get("me") === "0" ? "" : "1");
+const ME = ls.get("tebbor:me") === "1";
+let SID = ls.get("tebbor:sid");
+if (!SID){ SID = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); ls.set("tebbor:sid", SID); }
+if (qs.get("utm_source")) ls.set("tebbor:src", qs.get("utm_source").slice(0, 40));
+function track(e){
+  if (ME) return;
+  const body = JSON.stringify({ e, sid: SID, src: ls.get("tebbor:src") || "" });
+  try { if (navigator.sendBeacon && navigator.sendBeacon("/api/event", body)) return; } catch {}
+  fetch("/api/event", { method: "POST", body, keepalive: true }).catch(() => {});
+}
 let cur = 0;
 let answers = QUESTIONS.map(q => q.multi ? [] : null);
 
@@ -261,7 +278,7 @@ function render(){
 function next(){
   if (!has(cur)) return;
   if (cur < QUESTIONS.length - 1){ cur++; render(); }
-  else analyze();
+  else { track("q_done"); analyze(); }
 }
 
 // vac:Data Engineer → пошук вакансій на DOU
@@ -309,7 +326,7 @@ async function analyze(){
     const res = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers }),
+      body: JSON.stringify({ answers, me: ME }),
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.id) throw new Error(j.error || "Щось пішло не так.");
@@ -387,6 +404,7 @@ async function loadReport(id){
       reconnects = 0;
       remember(id);
       $("savedBox").classList.remove("hide");
+      track("report_done");
     } else if (!reconnectLater()) {
       fail("Розбір обірвався на півдорозі. Спробуй ще раз — відповіді збережені.");
     }
@@ -415,6 +433,7 @@ async function loadReport(id){
 let payChecks = 0;
 function showPaywall(id, info){
   show("paywall");
+  track("paywall");
   $("payErr").classList.add("hide");
   const back = new URLSearchParams(location.search).has("checkout_id") || info.pending;
   if (back && info.hasCheckout && payChecks < 8){
@@ -432,6 +451,7 @@ function showPaywall(id, info){
   }
 }
 $("payBtn").onclick = async () => {
+  track("pay_click");
   $("payBtn").disabled = true;
   $("payErr").classList.add("hide");
   try {
@@ -479,8 +499,9 @@ function renderSphere(){
     b.onclick = () => {
       sphere = i; renderSphere();
       setTimeout(() => {
-        if (i === 0){ show("quiz"); render(); }
+        if (i === 0){ track("sphere_data"); show("quiz"); render(); }
         else {
+          track("sphere_other");
           $("leadForm").classList.remove("hide"); $("leadOk").classList.add("hide"); $("leadErr").classList.add("hide");
           show("lead");
         }
@@ -498,6 +519,7 @@ $("leadForm").onsubmit = async (e) => {
     const body = new URLSearchParams({ "form-name": "lead", sphere: SPHERES[sphere], contact, "bot-field": "" });
     const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
     if (!r.ok) throw new Error();
+    track("lead");
     $("leadForm").classList.add("hide");
     $("leadOk").classList.remove("hide");
     $("leadErr").classList.add("hide");
@@ -510,7 +532,7 @@ $("leadForm").onsubmit = async (e) => {
 $("leadBack").onclick = () => { show("sphere"); renderSphere(); };
 $("sphereBack").onclick = () => show("landing");
 
-$("startBtn").onclick = () => { show("sphere"); renderSphere(); };
+$("startBtn").onclick = () => { track("start"); show("sphere"); renderSphere(); };
 $("nextBtn").onclick = next;
 $("retryBtn").onclick = () => retryAction && retryAction();
 $("copyBtn").onclick = async () => {
@@ -525,6 +547,7 @@ $("restartBtn").onclick = () => { location.href = "/"; };
 const m = location.pathname.match(/^\/r\/([0-9a-f-]{36})\/?$/);
 if (m) loadReport(m[1]);
 else {
+  track("land");
   const last = lastId();
   if (last && /^[0-9a-f-]{36}$/.test(last)){
     $("lastLink").href = "/r/" + last;

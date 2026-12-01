@@ -292,6 +292,8 @@ function tidy(md){
   const dunno = QUESTIONS[qi].opts.indexOf("Не знаю");
   if (qi >= 0 && Array.isArray(answers[qi]) && answers[qi].includes(dunno))
     md = md.replace(/^\s*[-*]\s*\*\*Твій напрям:?\*\*.*$/gm, "");
+  // стійка помилка моделі: «фінтеч» замість «фінтех»
+  md = md.replace(/фінтечі/g, "фінтех-компанії").replace(/фінтеч/g, "фінтех");
   return md;
 }
 function draw(md){

@@ -21,6 +21,22 @@ export function buildUserMessage(answers) {
 // Розбори живуть у Netlify Blobs: ключ = id (uuid), значення =
 // { answers, status: "new" | "generating" | "done" | "error", text, created, updatedAt, attempts }
 export const reports = () => getStore({ name: "reports", consistency: "strong" });
+// ---- аналітика воронки (К17) ----
+// Подія = окремий ключ "<день>/<подія>/<sid>" у сховищі "events": повтор тієї ж події тим самим
+// браузером за день не рахується двічі, і нічого не треба атомарно інкрементувати.
+export const events = () => getStore({ name: "events", consistency: "strong" });
+export const EVENTS = [
+  "land", "start", "sphere_data", "sphere_other", "lead",
+  "q_done", "paywall", "pay_click", "paid", "report_done",
+];
+export const SID_RE = /^[0-9a-zA-Z-]{8,64}$/;
+export const kyivDay = (t = Date.now()) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" }).format(new Date(t)); // YYYY-MM-DD
+export async function track(e, sid, src = "") {
+  if (!EVENTS.includes(e) || !SID_RE.test(sid)) return;
+  await events().setJSON(`${kyivDay()}/${e}/${sid}`, { t: Date.now(), src: String(src).slice(0, 40) });
+}
+
 export const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export const json = (obj, status = 200) =>

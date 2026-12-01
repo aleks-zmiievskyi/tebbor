@@ -19,6 +19,7 @@ export default async (req) => {
     await reports().setJSON(id, {
       answers, status: creemConfig().enabled ? "unpaid" : "new",
       text: "", created: Date.now(), updatedAt: 0, attempts: 0, checkouts: [],
+      me: body?.me === true, // К17: розбір власника — не рахуємо в аналітиці
     });
   } catch (e) {
     console.log("blobs write failed", e);

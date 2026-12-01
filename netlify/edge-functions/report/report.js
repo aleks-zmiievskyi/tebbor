@@ -5,7 +5,7 @@
 // Генерує фонова функція generate-background (до 15 хв, не залежить від браузера) і пише
 // текст у Blobs кожні кілька секунд — розбір дописується, навіть якщо телефон заблокували.
 import {
-  reports, ID_RE, jsonError, HEARTBEAT, DONE_MARK, creemConfig, creemIsPaid,
+  reports, ID_RE, jsonError, HEARTBEAT, DONE_MARK, creemConfig, creemIsPaid, track,
 } from "../../shared/lib.js";
 import { generate } from "../../shared/generate.js";
 
@@ -45,6 +45,8 @@ export default async (req, context) => {
     // оплачено (або пейвол вимкнули) — знімаємо замок, далі звичайна логіка
     await store.setJSON(id, { ...got.data, status: "new", paidBy, paidAt: paidBy ? Date.now() : null },
       { onlyIfMatch: got.etag });
+    // К17: оплата — серверна подія (клієнту не віримо); свої тестові покупки (me) не рахуємо
+    if (paidBy && !got.data.me) await track("paid", id).catch(() => {});
     got = await store.getWithMetadata(id, { type: "json" });
     if (!got?.data) return jsonError("Розбір не знайдено", 404);
   }

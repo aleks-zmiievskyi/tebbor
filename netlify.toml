@@ -11,3 +11,9 @@
   from = "/r/*"
   to = "/index.html"
   status = 200
+
+# Короткі посилання з міткою джерела (К17): tebbor.com/ig → лендинг з utm_source=ig_bio
+[[redirects]]
+  from = "/ig"
+  to = "/?utm_source=ig_bio"
+  status = 302

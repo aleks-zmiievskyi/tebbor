@@ -93,7 +93,7 @@ export const HEARTBEAT = "​";
 export const DONE_MARK = "⁠";
 
 // SSE від OpenRouter → виклики onText / onFinish / onError
-export function sseParser({ onText, onFinish, onError }) {
+export function sseParser({ onText, onFinish, onError, onModel = () => {} }) {
   const dec = new TextDecoder();
   let buf = "";
   const handle = (line) => {
@@ -104,6 +104,7 @@ export function sseParser({ onText, onFinish, onError }) {
     try {
       const j = JSON.parse(data);
       if (j.error) { onError(j.error); return; }
+      if (j.model) onModel(j.model);
       const c = j.choices?.[0];
       const t = c?.delta?.content;
       if (t) onText(t);

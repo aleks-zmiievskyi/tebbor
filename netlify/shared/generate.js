@@ -6,19 +6,25 @@ import { SYSTEM_PROMPT } from "./prompt.js";
 import { buildUserMessage, sseParser } from "./lib.js";
 
 const DEFAULT_MODEL = "anthropic/claude-sonnet-4.5";
+// Запасні моделі: якщо основна не відповідає (черга, 429, збій провайдера), OpenRouter
+// сам пробує наступну. OPENROUTER_FALLBACK — список через кому; порожній рядок вимикає.
+const DEFAULT_FALLBACK = "nvidia/nemotron-3-ultra-550b-a55b:free";
 const SAVE_MS = 2500;
 
 export async function generate({ store, id, claim, onText = () => {} }) {
   const key = Netlify.env.get("OPENROUTER_API_KEY");
   const model = Netlify.env.get("OPENROUTER_MODEL") || DEFAULT_MODEL;
+  const fb = Netlify.env.get("OPENROUTER_FALLBACK");
+  const models = [...new Set([model, ...(fb ?? DEFAULT_FALLBACK).split(",").map((m) => m.trim()).filter(Boolean)])];
 
   const stillMine = async () => {
     const cur = await store.get(id, { type: "json" }).catch(() => null);
     return cur?.claimToken === claim.claimToken;
   };
+  let usedModel = null; // яка модель реально написала розбір (основна чи запасна)
   const save = async (status, text) => {
     if (!(await stillMine())) return false;
-    await store.setJSON(id, { ...claim, status, text, updatedAt: Date.now() });
+    await store.setJSON(id, { ...claim, status, text, updatedAt: Date.now(), ...(usedModel && { model: usedModel }) });
     return true;
   };
 
@@ -33,7 +39,8 @@ export async function generate({ store, id, claim, onText = () => {} }) {
       "X-Title": "tebbor",
     },
     body: JSON.stringify({
-      model,
+      model: models[0],
+      ...(models.length > 1 && { models }),
       stream: true,
       temperature: 0.4,
       max_tokens: 8000,
@@ -55,6 +62,7 @@ export async function generate({ store, id, claim, onText = () => {} }) {
     if (!saving) saving = save("generating", text).catch(() => {}).finally(() => { saving = null; });
   }, SAVE_MS);
   const parser = sseParser({
+    onModel: (m) => { usedModel ||= m; },
     onText: (t) => { text += t; onText(t); },
     onFinish: (f) => { finish = f; },
     onError: (e) => { failed = true; console.log("OpenRouter stream error", JSON.stringify(e)); },

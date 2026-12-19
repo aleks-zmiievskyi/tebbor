@@ -15,6 +15,10 @@ export async function generate({ store, id, claim, onText = () => {} }) {
   const key = Netlify.env.get("OPENROUTER_API_KEY");
   const model = Netlify.env.get("OPENROUTER_MODEL") || DEFAULT_MODEL;
   const fb = Netlify.env.get("OPENROUTER_FALLBACK");
+  // Режим «подумати перед відповіддю»: Gemma краще тримає правила промпта. Думки не віддаються
+  // (exclude), людина бачить лише розбір. OPENROUTER_REASONING = low|medium|high|off (за замовч. medium).
+  const effort = (Netlify.env.get("OPENROUTER_REASONING") || "medium").toLowerCase();
+  const reasoning = effort === "off" ? null : { effort, exclude: true };
   const models = [...new Set([model, ...(fb ?? DEFAULT_FALLBACK).split(",").map((m) => m.trim()).filter(Boolean)])];
 
   const stillMine = async () => {
@@ -41,6 +45,7 @@ export async function generate({ store, id, claim, onText = () => {} }) {
     body: JSON.stringify({
       model: models[0],
       ...(models.length > 1 && { models }),
+      ...(reasoning && { reasoning }),
       stream: true,
       temperature: 0.4,
       max_tokens: 8000,

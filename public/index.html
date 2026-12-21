@@ -104,6 +104,9 @@
   <section id="landing" class="card">
     <h1>Робиш SQL, Power BI і Python, а називаєшся «аналітиком»?</h1>
     <p class="lead">Короткий тест тапами — і розбір того, скільки твій досвід реально коштує на ринку.</p>
+    <!-- Кнопка на першому екрані: з реклами ніхто не догортав до нижньої (21 груд: 112 лендингів, 0 стартів) -->
+    <button class="btn start-btn" id="startBtnTop">Почати — ~2 хвилини</button>
+    <p class="foot">Тільки тапи, без реєстрації · ≈ 99 грн разово, без підписки</p>
     <ul class="points">
       <li>10 ролей, у які ти вже проходиш — від найближчої</li>
       <li>Вилки з реальних даних DOU, без вигадок</li>
@@ -122,7 +125,7 @@
       </ul>
       <p>…ще 9 ролей, вилки й один крок</p>
     </div>
-    <button class="btn" id="startBtn">Почати — ~2 хвилини</button>
+    <button class="btn start-btn" id="startBtn">Почати — ~2 хвилини</button>
     <p class="foot">Тільки тапи, без реєстрації. Розбір — ≈ 99 грн ($2.19), разово, без підписки.</p>
     <p class="foot hide" id="lastWrap"><a id="lastLink" href="#">Відкрити мій останній розбір</a></p>
   </section>
@@ -535,7 +538,8 @@ $("leadForm").onsubmit = async (e) => {
 $("leadBack").onclick = () => { show("sphere"); renderSphere(); };
 $("sphereBack").onclick = () => show("landing");
 
-$("startBtn").onclick = () => { track("start"); show("sphere"); renderSphere(); };
+for (const b of document.querySelectorAll(".start-btn"))
+  b.onclick = () => { track("start"); show("sphere"); renderSphere(); };
 $("nextBtn").onclick = next;
 $("retryBtn").onclick = () => retryAction && retryAction();
 $("copyBtn").onclick = async () => {

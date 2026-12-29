@@ -32,9 +32,14 @@ export const EVENTS = [
 export const SID_RE = /^[0-9a-zA-Z-]{8,64}$/;
 export const kyivDay = (t = Date.now()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" }).format(new Date(t)); // YYYY-MM-DD
+// Джерело — частина ключа індексу "<день>/src/<джерело>/<sid>": статистика рахує його одним list(),
+// без читання кожного лендингу (на сотнях лендингів get() по одному валив функцію з 502).
+export const srcKey = (src) => String(src || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40) || "_direct";
 export async function track(e, sid, src = "") {
   if (!EVENTS.includes(e) || !SID_RE.test(sid)) return;
-  await events().setJSON(`${kyivDay()}/${e}/${sid}`, { t: Date.now(), src: String(src).slice(0, 40) });
+  const day = kyivDay(), store = events();
+  await store.setJSON(`${day}/${e}/${sid}`, { t: Date.now(), src: String(src).slice(0, 40) });
+  if (e === "land") await store.setJSON(`${day}/src/${srcKey(src)}/${sid}`, { t: Date.now() });
 }
 
 export const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

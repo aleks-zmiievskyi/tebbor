@@ -81,6 +81,7 @@ async function load(){
 }
 
 function draw(d){
+  document.getElementById("bfWrap")?.remove();
   const tot = {};
   for (const e of d.events) tot[e] = d.days.reduce((s, x) => s + (x[e] || 0), 0);
   const top = tot.land || 0;
@@ -96,6 +97,15 @@ function draw(d){
   const src = Object.entries(d.src || {}).sort((a, b) => b[1] - a[1]);
   $("src").innerHTML = src.length ? src.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td><td>${pct(v, top)}</td></tr>`).join("") : "<tr><td class='mut'>ще нема</td></tr>";
   $("srcCard").hidden = false;
+  // старі лендинги без розмітки джерела → разовий backfill у фоні
+  if (d.src && d.src["(не розмічено)"]) {
+    $("src").insertAdjacentHTML("afterend", '<p class="mut" id="bfWrap"><button id="bf">Розмітити старі лендинги</button> займає ~1 хв, потім натисни «Показати» ще раз</p>');
+    $("bf").onclick = async () => {
+      $("bf").disabled = true;
+      await fetch("/.netlify/functions/stats-backfill-background", { method: "POST", headers: { Authorization: "Bearer " + $("tok").value.trim() } }).catch(() => {});
+      $("bf").textContent = "Запущено ✓";
+    };
+  } else document.getElementById("bfWrap")?.remove();
 
   const cols = ["land", "start", "q_done", "paywall", "paid"];
   $("byday").innerHTML = "<tr><th>День</th>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr>" +

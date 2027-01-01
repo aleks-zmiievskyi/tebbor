@@ -1,6 +1,6 @@
 Сайт
 
-Лендинг: https://tebbor.com
+* Лендинг: https://tebbor.com
 Статистика: https://tebbor.com/stats.html
 Позначити свій браузер: https://tebbor.com/?me=1
 Посилання для біо: https://tebbor.com/ig

@@ -84,9 +84,9 @@
 - План (док): https://claude.ai/artifact/BeEMWLHcuL4UzTUhEaYUzF
 
 **Сервіси**
-- Netlify (хостинг, змінні): https://app.netlify.com
-- Cloudflare (домен, DNS, пошта): https://dash.cloudflare.com
-- creem (оплати, Merchant of Record): https://creem.io/dashboard
-- OpenRouter (модель, кредити): https://openrouter.ai/settings/credits
-- Meta Ads Manager: https://adsmanager.facebook.com
+- Netlify (хостинг, змінні): https://app.netlify.com -- tttrotzdem@
+- Cloudflare (домен, DNS, пошта): https://dash.cloudflare.com -- tttrotzdem@
+- creem (оплати, Merchant of Record): https://creem.io/dashboard -- tttrotzdem@
+- OpenRouter (модель, кредити): https://openrouter.ai/settings/credits -- tttrotzdem@
+- Meta Ads Manager: https://adsmanager.facebook.com -- tebbor_ua inst
 - Instagram: https://instagram.com/tebbor_ua
